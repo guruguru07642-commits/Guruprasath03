@@ -1,29 +1,26 @@
-jsx
 import React, { useState, useEffect } from "react";
 
 export default function MyFeedback() {
-
   const [myFeedback, setMyFeedback] = useState([]);
 
   useEffect(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem("feedback") || "[]");
+      const feedback = Array.isArray(data) ? data : [];
+      const userEmail = localStorage.getItem("userEmail");
 
-    const feedback = JSON.parse(
-      localStorage.getItem("feedback") || "[]"
-    );
+      const filteredFeedback = userEmail
+        ? feedback.filter((f) => f.student === userEmail)
+        : [];
 
-    const userEmail = localStorage.getItem("userEmail");
-
-    const filteredFeedback = feedback.filter(
-      f => f.student === userEmail
-    );
-
-    setMyFeedback(filteredFeedback);
-
+      setMyFeedback(filteredFeedback);
+    } catch {
+      setMyFeedback([]);
+    }
   }, []);
 
   return (
     <div className="panel">
-
       <h3>My Feedback History</h3>
 
       <p className="form-description">
@@ -31,9 +28,7 @@ export default function MyFeedback() {
       </p>
 
       <div className="table-wrap">
-
         <table>
-
           <thead>
             <tr>
               <th>Faculty</th>
@@ -45,26 +40,25 @@ export default function MyFeedback() {
           </thead>
 
           <tbody>
-
-            {myFeedback.map(f => (
-              <tr key={f.id}>
-
+            {myFeedback.map((f, index) => (
+              <tr key={f.id || index}>
                 <td>{f.faculty}</td>
 
-                <td>{f.subject}</td>
+                <td>{f.subject || "-"}</td>
 
-                <td>{f.date}</td>
+                <td>{f.date || "-"}</td>
 
-                <td className="star-text">
-                  ★ {f.rating}/5
-                </td>
+                <td className="star-text">★ {f.rating}/5</td>
 
                 <td>
-                  <span className={`status ${(f.status || "Pending").toLowerCase()}`}>
+                  <span
+                    className={`status ${(
+                      f.status || "Pending"
+                    ).toLowerCase()}`}
+                  >
                     {f.status || "Pending"}
                   </span>
                 </td>
-
               </tr>
             ))}
 
@@ -75,13 +69,9 @@ export default function MyFeedback() {
                 </td>
               </tr>
             )}
-
           </tbody>
-
         </table>
-
       </div>
-
     </div>
   );
 }

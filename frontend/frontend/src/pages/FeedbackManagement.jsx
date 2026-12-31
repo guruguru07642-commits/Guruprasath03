@@ -1,61 +1,47 @@
-jsx
 import React, { useState, useEffect } from "react";
 import { FaTrash } from "react-icons/fa";
 
 export default function FeedbackManagement() {
-
   const [feedback, setFeedback] = useState([]);
+  const isAdmin = localStorage.getItem("userRole") === "Admin";
 
   useEffect(() => {
-    const savedFeedback = JSON.parse(
-      localStorage.getItem("feedback") || "[]"
-    );
-
-    setFeedback(savedFeedback);
+    try {
+      const data = JSON.parse(localStorage.getItem("feedback") || "[]");
+      setFeedback(Array.isArray(data) ? data : []);
+    } catch {
+      setFeedback([]);
+    }
   }, []);
 
   // Update feedback status
   const updateFeedbackStatus = (id, status) => {
+    if (!isAdmin) return;
 
-    const updatedFeedback = feedback.map(f =>
-      f.id === id
-        ? { ...f, status }
-        : f
-    );
-
-    setFeedback(updatedFeedback);
-
-    localStorage.setItem(
-      "feedback",
-      JSON.stringify(updatedFeedback)
-    );
+    setFeedback((prev) => {
+      const updatedFeedback = prev.map((f) =>
+        f.id === id ? { ...f, status } : f
+      );
+      localStorage.setItem("feedback", JSON.stringify(updatedFeedback));
+      return updatedFeedback;
+    });
   };
 
   // Delete feedback
   const handleDelete = (id) => {
+    if (!isAdmin) return;
 
-    if (
-      window.confirm(
-        "Are you sure you want to delete this feedback?"
-      )
-    ) {
-
-      const updatedFeedback = feedback.filter(
-        f => f.id !== id
-      );
-
-      setFeedback(updatedFeedback);
-
-      localStorage.setItem(
-        "feedback",
-        JSON.stringify(updatedFeedback)
-      );
+    if (window.confirm("Are you sure you want to delete this feedback?")) {
+      setFeedback((prev) => {
+        const updatedFeedback = prev.filter((f) => f.id !== id);
+        localStorage.setItem("feedback", JSON.stringify(updatedFeedback));
+        return updatedFeedback;
+      });
     }
   };
 
   return (
     <div className="panel">
-
       <h3>Feedback Management</h3>
 
       <p className="form-description">
@@ -63,9 +49,7 @@ export default function FeedbackManagement() {
       </p>
 
       <div className="table-wrap">
-
         <table>
-
           <thead>
             <tr>
               <th>Student</th>
@@ -73,86 +57,61 @@ export default function FeedbackManagement() {
               <th>Rating</th>
               <th>Comments</th>
               <th>Status</th>
-              <th>Action</th>
+              {isAdmin && <th>Action</th>}
             </tr>
           </thead>
 
           <tbody>
-
-            {feedback.map(f => (
-
-              <tr key={f.id}>
-
+            {feedback.map((f, index) => (
+              <tr key={f.id || index}>
                 <td>{f.student}</td>
 
                 <td>{f.faculty}</td>
 
-                <td className="star-text">
-                  ★ {f.rating}
-                </td>
+                <td className="star-text">★ {f.rating}</td>
 
                 <td>{f.comments || "-"}</td>
 
                 <td>
-
                   <select
                     className="status-select"
                     value={f.status || "Pending"}
-                    onChange={e =>
-                      updateFeedbackStatus(
-                        f.id,
-                        e.target.value
-                      )
+                    disabled={!isAdmin}
+                    onChange={(e) =>
+                      updateFeedbackStatus(f.id, e.target.value)
                     }
                   >
-
-                    <option value="Pending">
-                      Pending
-                    </option>
-
-                    <option value="Approved">
-                      Approved
-                    </option>
-
-                    <option value="Rejected">
-                      Rejected
-                    </option>
-
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
                   </select>
-
                 </td>
 
-                <td>
-
-                  <button
-                    className="icon-btn danger"
-                    onClick={() => handleDelete(f.id)}
-                  >
-                    <FaTrash />
-                  </button>
-
-                </td>
-
+                {isAdmin && (
+                  <td>
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      aria-label="Delete feedback"
+                      onClick={() => handleDelete(f.id)}
+                    >
+                      <FaTrash />
+                    </button>
+                  </td>
+                )}
               </tr>
-
             ))}
 
             {feedback.length === 0 && (
-
               <tr>
-                <td colSpan="6" className="empty">
+                <td colSpan={isAdmin ? 6 : 5} className="empty">
                   No feedback records available.
                 </td>
               </tr>
-
             )}
-
           </tbody>
-
         </table>
-
       </div>
-
     </div>
   );
 }

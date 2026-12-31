@@ -197,7 +197,7 @@ export default function FeedbackForm() {
           disabled={faculty.length === 0}
         >
           Submit Feedback
-        </button>
+        </button> 
 
       </form>
 
